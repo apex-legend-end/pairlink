@@ -1,0 +1,44 @@
+name: Build Mac app
+
+# Runs by itself whenever the mac folder changes, or when you press "Run workflow" in the Actions tab.
+on:
+  push:
+    paths:
+      - "mac/**"
+      - ".github/workflows/build-mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show the Swift version
+        run: swift --version
+
+      - name: Check the encryption matches the phone app
+        working-directory: mac
+        run: swift run Pairlink --selftest
+
+      - name: Build the app and zip it
+        working-directory: mac
+        run: ./scripts/bundle.sh
+
+      - name: Keep a copy on the run page
+        uses: actions/upload-artifact@v4
+        with:
+          name: pairlink-mac
+          path: mac/build/Pairlink-mac.zip
+
+      - name: Publish as the Mac download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-latest
+          name: Pairlink for Mac (latest)
+          body: "Download Pairlink-mac.zip below, then follow the README to open it."
+          files: mac/build/Pairlink-mac.zip
+          make_latest: false
